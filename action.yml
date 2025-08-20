@@ -34,3 +34,6 @@ runs:
 
           # 6) Tell Go your org is private (skip proxy/sumdb)
           go env -w GOPRIVATE="${{ inputs.repository }}"
+
+          # 7) Persist the socket path for later steps
+          echo "SSH_AUTH_SOCK=$SSH_AUTH_SOCK" >> "$GITHUB_ENV"
