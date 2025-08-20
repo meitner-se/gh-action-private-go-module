@@ -1,0 +1,36 @@
+name: "Private Go Module Access"
+description: "Sets up private Go module access"
+inputs:
+  repository:
+    description: "Name of the repository to access private go modules from, for example 'github.com/meitner-se/*'"
+    required: true
+  repository_ssh_key_b64:
+    description: "Base64 encoded SSH key for private go module access"
+    required: true
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup private go module access
+      shell: bash
+      run: |
+          # 1) Create ssh directory if it doesn't exist
+          mkdir -p ~/.ssh
+
+          # 2) Start agent
+          eval "$(ssh-agent -s)"
+
+          # 3) Restore private key (strip any CRLF just in case) and add to agent
+          echo "${{ inputs.repository_ssh_key_b64 }}" | base64 -d | tr -d '\r' > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-add ~/.ssh/id_ed25519
+
+          # 4) Trust GitHub host
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+
+          # 5) Force HTTPS→SSH rewrites so Go uses SSH under the hood
+          git config --global url."git@github.com:".insteadOf "https://github.com/"
+          git config --global url."ssh://git@github.com/".insteadOf "https://github.com/"
+
+          # 6) Tell Go your org is private (skip proxy/sumdb)
+          go env -w GOPRIVATE="${{ inputs.repository }}"
