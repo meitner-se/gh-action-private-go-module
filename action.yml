@@ -7,11 +7,40 @@ inputs:
   repository_ssh_key_b64:
     description: "Base64 encoded SSH key for private go module access"
     required: true
+  code_checkout:
+    description: "Whether to checkout the code"
+    required: false
+    default: "true"
+  go_setup:
+    description: "Whether to setup Go"
+    required: false
+    default: "true"
+  go_version_file:
+    description: "File to use to determine the Go version to use"
+    required: true
+  go_cache:
+    description: "Whether to cache the Go module"
+    required: true
+  go_cache_dependency_path:
+    description: "Path to the file to use to determine the Go module to cache"
+    required: true
 
 runs:
   using: "composite"
   steps:
-    - name: Setup private go module access
+    - name: Checkout Code
+      if: inputs.code_checkout == 'true'
+      uses: actions/checkout@v4
+
+    - name: Setup Go
+      if: inputs.go_setup == 'true'
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: ${{ inputs.go_version_file }}
+        cache: ${{ inputs.go_cache }}
+        cache-dependency-path: ${{ inputs.go_cache_dependency_path }}
+
+    - name: Setup Private Go Module Access
       shell: bash
       run: |
           # 1) Create ssh directory if it doesn't exist
